@@ -13,7 +13,6 @@
 #include <ESP8266WebServer.h>
 #include <ESP8266HTTPUpdateServer.h>
 #include <ESP8266mDNS.h>
-#include <ESP8266HTTPClient.h>
 #include <WiFiClientSecureBearSSL.h>
 #include <EEPROM.h>
 #include <ArduinoJson.h>
@@ -52,13 +51,16 @@ static void settingsDefaults() {
   S.rotate_s = 20;  // sin táctil: por defecto pasa de página sola
   S.refresh_min = 5;
 }
+// Los ajustes van a partir del byte 512 de la EEPROM: si la pantalla tenía otro firmware (p. ej. uno que guarda
+// su configuración al principio), al volver a él sigue intacta.
+static const int CFG_OFFSET = 512;
 static void settingsLoad() {
-  EEPROM.begin(sizeof(Settings));
-  EEPROM.get(0, S);
+  EEPROM.begin(CFG_OFFSET + sizeof(Settings));
+  EEPROM.get(CFG_OFFSET, S);
   if (S.magic != CFG_MAGIC) settingsDefaults();
   S.api_key[sizeof(S.api_key) - 1] = 0;
 }
-static void settingsSave() { EEPROM.put(0, S); EEPROM.commit(); }
+static void settingsSave() { EEPROM.put(CFG_OFFSET, S); EEPROM.commit(); }
 
 static String apiKey() { return S.api_key[0] ? String(S.api_key) : String(NAN_API_KEY); }
 
@@ -101,6 +103,7 @@ struct Usage {
   float cacheHit = -1;
 } usage;
 
+String lastUrl;  // diagnóstico: la última URL pedida (sin la clave)
 uint8_t page = 0;
 static const uint8_t PAGES = 2;
 uint32_t lastFetchMs = 0, lastPageMs = 0;
@@ -146,16 +149,23 @@ static void fetchUsage() {
   client.setX509Time(now);
   if (client.probeMaxFragmentLength("api.nan.builders", 443, 4096)) client.setBufferSizes(4096, 512);
   client.setTimeout(15000);
-  HTTPClient http;
-  http.useHTTP10(true);  // sin chunked: se parsea el flujo directamente
-  http.setTimeout(15000);
-  if (!http.begin(client, url)) { usage.err = "begin"; return; }
-  http.addHeader("Authorization", "Bearer " + apiKey());
-  int code = http.GET();
+  // Petición escrita a mano: el HTTPClient del ESP8266 añade «Content-Length: 0» a los GET
+  // y la API de NaN los rechaza con 400 «Invalid request».
+  String path = url.substring(url.indexOf('/', 8));
+  lastUrl = url;
+  if (!client.connect("api.nan.builders", 443)) { usage.err = "TLS: no conecta"; return; }
+  client.print(String("GET ") + path + " HTTP/1.0\r\nHost: api.nan.builders\r\nUser-Agent: smalltv-nan\r\n"
+               "Accept: application/json\r\nAuthorization: Bearer " + apiKey() + "\r\nConnection: close\r\n\r\n");
+  String status = client.readStringUntil('\n');
+  int code = status.length() > 12 ? status.substring(9, 12).toInt() : -1;
   usage.httpCode = code;
+  while (client.connected() || client.available()) {  // cabeceras hasta la línea en blanco
+    String h = client.readStringUntil('\n');
+    if (h == "\r" || h.length() == 0) break;
+  }
   if (code != 200) {
-    usage.err = code < 0 ? "HTTP " + http.errorToString(code) : "HTTP " + String(code);
-    http.end();
+    usage.err = "HTTP " + String(code) + ": " + client.readString().substring(0, 120);
+    client.stop();
     return;
   }
 
@@ -167,8 +177,8 @@ static void fetchUsage() {
   filter["data"][0]["credits"] = true;
   filter["data"][0]["total_tokens"] = true;
   JsonDocument doc;
-  DeserializationError e = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
-  http.end();
+  DeserializationError e = deserializeJson(doc, client, DeserializationOption::Filter(filter));
+  client.stop();
   if (e) { usage.err = String("JSON ") + e.c_str(); return; }
 
   Usage u;
@@ -373,6 +383,8 @@ static void handleApiStatus() {
   d["uptime_s"] = millis() / 1000;
   d["heap"] = ESP.getFreeHeap();
   d["reset"] = ESP.getResetReason();
+  d["last_url"] = lastUrl;
+  d["time"] = (long)time(nullptr);
   d["page"] = page;
   d["night"] = nightNow();
   settingsJson(d["settings"].to<JsonObject>());

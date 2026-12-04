@@ -77,5 +77,8 @@ táctil en GPIO32. Rescate por serie: pads bajo la pantalla (1 GND, 2 TX, 3 RX, 
 **Normal** (ESP8266): pantalla ST7789 240×240, MOSI 13, SCLK 14, sin CS, DC 0, RST 2; retroiluminación en 5
 (invertida). Con LovyanGFX la pantalla se queda negra en el ESP8266: se usa TFT_eSPI.
 
+Los ajustes de la versión ESP8266 se guardan a partir del byte 512 de la EEPROM, así que si vuelves al firmware
+que tenías (por OTA o por cable), su configuración sigue intacta.
+
 > Úsalo bajo tu responsabilidad: cambiar el firmware de un dispositivo siempre tiene algún riesgo.
-> La versión ESP8266 está compilada y comparte el código de la PRO, pero todavía no se ha probado en hardware.
+> Las dos versiones están probadas en hardware real (SmallTV-PRO y un clon «Smart Weather Clock» ESP8266).
