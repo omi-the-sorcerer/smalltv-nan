@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Despliegue a la SmallTV-PRO (modo directo, desde 26/11/2026).
+#
+#   smalltv-deploy [firmware.bin]   sube el firmware (por defecto el último build)
+#   smalltv-deploy --stock          reinstala el firmware original de GeekMagic
+#
+# Modo directo: si corre el firmware propio, se sube a SU /update. Se escribe en el
+# otro slot (A/B); el slot actual queda como respaldo y el rollback automático vuelve
+# a él. Si el otro slot aún tiene el original, se sobrescribe (force=1).
+# Si corre el original, se sube por la OTA del original (lento al reiniciar).
+set -euo pipefail
+HOST="${SMALLTV_HOST:-10.10.11.227}"
+RESCATE="$HOME/.local/share/smalltv-rescate"
+STOCK_BIN="$RESCATE/FW_SmallTV-PRO_V3.4.88EN.bin"
+
+# Ojo: nada de `curl | grep -q` con pipefail (SIGPIPE en curl = falso negativo).
+status()   { curl -s -m6 "http://$HOST/api/status" 2>/dev/null | tr -d '\0' || true; }
+is_stock() { local r; r=$(curl -s -m6 "http://$HOST/v.json" 2>/dev/null) || true; [[ $r == *'"v":"V3'* ]]; }
+is_ours()  { local r; r=$(status); [[ $r == *'"fw"'* ]]; }
+field()    { python3 -c 'import json,sys;d=json.load(sys.stdin);print(d.get(sys.argv[1],""))' "$1"; }
+wait_for() { local t=0; until "$@"; do sleep 3; t=$((t+3)); if [ $t -ge "${WAIT:-300}" ]; then return 1; fi; done; return 0; }
+
+check_bin() {
+  [ -f "$1" ] || { echo "✗ no existe $1"; exit 1; }
+  [ "$(xxd -p -l1 "$1")" = "e9" ] || { echo "✗ $1 no es una imagen ESP32"; exit 1; }
+}
+
+if [ "${1:-}" = "--stock" ]; then
+  BIN="$STOCK_BIN"; WANT="stock"
+else
+  BIN="${1:-$HOME/proyectos/smalltv-fw/.pio/build/smalltv/firmware.bin}"
+  WANT=$(strings -n 6 "$BIN" | grep -m1 -oE '^(nan|safe)-[0-9]+\.[0-9]+$' || true)
+fi
+check_bin "$BIN"
+echo "· $(basename "$BIN") ($(stat -c %s "$BIN") bytes)${WANT:+ → $WANT}"
+
+if is_ours; then
+  S=$(status)
+  echo "· corre $(field fw <<<"$S") en $(field running <<<"$S"); respaldo: $(field fallback <<<"$S") ($(field fallback_ver <<<"$S"))"
+  Q=""
+  if [[ $(field fallback_ver <<<"$S") == v4.4.6* ]]; then
+    echo "  (el otro slot tiene el original de GeekMagic: se sobrescribe; queda en $STOCK_BIN)"
+    Q="?force=1"
+  fi
+  resp=$(curl -s -m300 -F "firmware=@$BIN;type=application/octet-stream" "http://$HOST/update$Q") || true
+  [[ $resp == *"Update OK"* ]] || { echo "✗ el firmware propio rechazó el fichero: ${resp:0:200}"; exit 1; }
+elif is_stock; then
+  [ "$WANT" = "stock" ] && { echo "✓ ya corre el original"; exit 0; }
+  echo "· corre el original; subo por su OTA (tarda en reiniciar)"
+  resp=$(curl -s -m300 -F "firmware=@$BIN;type=application/octet-stream" "http://$HOST/update") || true
+  [[ $resp == *Success* ]] || { echo "✗ la OTA del original no aceptó el fichero: ${resp:0:200}"; exit 1; }
+else
+  echo "✗ no responde nada en $HOST"; exit 1
+fi
+
+echo "· esperando a que arranque…"
+if [ "$WANT" = "stock" ]; then
+  wait_for is_stock || { echo "✗ el original no responde"; exit 1; }
+  echo "✓ original: $(curl -s -m4 "http://$HOST/v.json")"
+else
+  running_want() { local r; r=$(status); [[ -z $WANT && $r == *'"fw"'* ]] || [[ $r == *"\"fw\":\"$WANT\""* ]]; }
+  wait_for running_want || { echo "✗ no arrancó $WANT (si responde la versión anterior, actuó el rollback)"; exit 1; }
+  S=$(status)
+  echo "✓ $(field fw <<<"$S") en $(field running <<<"$S") | respaldo: $(field fallback <<<"$S") ($(field fallback_ver <<<"$S"))"
+fi

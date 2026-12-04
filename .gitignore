@@ -1,0 +1,5 @@
+src/secrets.h
+.pio/
+__pycache__/
+*.pyc
+*.bin

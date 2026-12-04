@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmallTV · NaN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0B0C;--surface:#121214;--text:#FFFFFF;--body:#C9C9CC;--muted:#9A9A9E;
+  --line:rgba(255,255,255,.16);--violet:#7D39EB;--violet-2:#9B6BF0;--violet-dim:rgba(125,57,235,.14);
+  --warn:#FF9A2D;--bad:#FF2D2D;--ok:#3ECF8E;
+  --sans:"Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--body);font-family:var(--sans);font-size:15px;line-height:1.5;
+  min-height:100vh;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px 64px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0 18px;
+  border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.wm{height:22px;width:auto;color:var(--violet);display:block}
+.wm path{fill:currentColor}
+.tag{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.pill{font-family:var(--mono);font-size:12px;display:inline-flex;align-items:center;gap:8px;
+  border:1px solid var(--line);padding:4px 10px;color:var(--body)}
+.dot{width:7px;height:7px;background:var(--muted);display:inline-block}
+.dot.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.dot.bad{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+section{padding:30px 0;border-bottom:1px solid var(--line)}
+.eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.03em;color:var(--violet-2);margin-bottom:16px;
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.eyebrow .aside{color:var(--muted)}
+h2{font-family:var(--sans);font-weight:400;font-size:clamp(26px,5vw,36px);line-height:1.1;color:var(--text);margin-bottom:6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:20px}
+.big{font-family:var(--sans);font-weight:500;font-size:clamp(56px,14vw,96px);line-height:1;color:var(--text);
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.of{font-family:var(--mono);color:var(--muted);font-size:14px}
+.cache{font-family:var(--sans);font-weight:500;font-size:clamp(32px,8vw,52px);line-height:1;color:var(--text);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cache small{font-family:var(--mono);font-size:16px;color:var(--muted);font-weight:400;margin-left:4px;letter-spacing:0}
+.bar{height:8px;background:var(--surface);border:1px solid var(--line);margin:14px 0 10px;position:relative}
+.bar>i{position:absolute;inset:0 auto 0 0;background:var(--violet);width:0;transition:width .6s cubic-bezier(.22,.9,.24,1)}
+.mono{font-family:var(--mono);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin-top:22px}
+.grid2>div{padding:16px 0}
+.grid2>div+div{border-left:1px solid var(--line);padding-left:20px}
+.k{font-family:var(--mono);font-size:12px;color:var(--violet-2)}
+.v{font-family:var(--sans);font-weight:500;font-size:30px;color:var(--text);font-variant-numeric:tabular-nums}
+.v small{font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:48px;margin-top:8px}
+.spark i{flex:1;background:rgba(125,57,235,.38);min-height:2px;position:relative}
+.spark i.today{background:var(--violet)}
+.spark i:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
+  font-family:var(--mono);font-size:11px;color:var(--text);background:var(--surface);border:1px solid var(--line);
+  padding:2px 6px;white-space:nowrap;margin-bottom:4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{color:var(--text);font-size:15px}
+.row .hint{display:block;color:var(--muted);font-size:13px}
+.ctl{display:flex;align-items:center;gap:10px;flex-shrink:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:180px;height:4px;background:var(--line);outline:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--violet);border:0;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--violet);border:0;border-radius:0;cursor:pointer}
+.val{font-family:var(--mono);font-size:13px;color:var(--body);text-align:right}
+#blV,#night_blV{min-width:32px}
+input[type=number],input[type=password],input[type=text],select{background:var(--surface);color:var(--text);
+  border:1px solid var(--line);font-family:var(--mono);font-size:13px;padding:8px 10px;border-radius:0;outline:0}
+input[type=number]{width:76px}
+input:focus,select:focus{border-color:var(--violet)}
+.sw{position:relative;width:44px;height:24px;flex-shrink:0}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.sw span::before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:var(--muted);transition:.2s}
+.sw input:checked+span{background:var(--violet-dim);border-color:var(--violet)}
+.sw input:checked+span::before{transform:translateX(20px);background:var(--violet)}
+.btn{font-family:var(--mono);font-size:13px;background:transparent;color:var(--text);border:1px solid var(--line);
+  padding:9px 14px;cursor:pointer;transition:.2s;white-space:nowrap}
+.btn:hover{border-color:var(--violet-2);color:var(--violet-2)}
+.btn.primary{background:var(--violet);border-color:var(--violet)}
+.btn.primary:hover{background:var(--violet-2);color:var(--text)}
+.btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;font-family:var(--mono);font-size:13px}
+dt{color:var(--violet-2)}dd{color:var(--body);text-align:right;word-break:break-all}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{font-family:var(--mono);font-size:12px;background:none;color:var(--muted);border:0;padding:7px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--violet-dim);color:var(--text)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;transition:.25s;
+  font-family:var(--mono);font-size:13px;background:var(--surface);border:1px solid var(--violet);color:var(--text);padding:10px 16px;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-color:var(--bad)}
+footer{padding:28px 0;font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.cursor{display:inline-block;width:8px;height:14px;background:var(--violet);vertical-align:-2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+@media (max-width:560px){
+  .row{flex-direction:column;align-items:flex-start}
+  input[type=range]{width:200px}
+  .grid2>div+div{padding-left:14px}
+  .tag{display:none}
+  .pill{font-size:11px;padding:3px 8px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div style="display:flex;align-items:center;gap:14px">
+    %WORDMARK%
+    <span class="tag">// smalltv</span>
+  </div>
+  <span class="pill"><i class="dot" id="dot"></i><span id="conn">conectando…</span></span>
+</header>
+
+<section>
+  <div class="eyebrow"><span>01&nbsp;&nbsp;créditos</span><span class="aside" id="renew">—</span></div>
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
+    <div class="big" id="remaining">—</div>
+    <div style="text-align:right">
+      <div class="k">caché · 15 días</div>
+      <div class="cache" id="cache">—</div>
+      <div class="of" id="allowance" style="margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="mono" style="color:var(--body)" id="perDay">&nbsp;</div>
+  <div class="grid2">
+    <div><div class="k">02&nbsp;&nbsp;hoy</div><div class="v" id="today">—</div><div class="mono" style="color:var(--muted)" id="todayTok"></div></div>
+    <div><div class="k">03&nbsp;&nbsp;ayer</div><div class="v" id="yday">—</div><div class="mono" style="color:var(--muted)" id="ydayTok"></div></div>
+  </div>
+  <div class="eyebrow" style="margin:18px 0 0"><span style="color:var(--muted)">$ tail -14d</span><span class="aside" id="fetched"></span></div>
+  <div class="spark" id="spark"></div>
+  <div class="btns">
+    <button class="btn primary" onclick="act('refresh','Refrescando datos…')">Refrescar ahora</button>
+    <button class="btn" onclick="act('page','Página cambiada')">Cambiar página</button>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>05&nbsp;&nbsp;pantalla</span></div>
+  <h2>Pantalla</h2>
+  <p class="sub">Los cambios se aplican al momento y se guardan en el dispositivo.</p>
+  <div class="row"><label>Brillo<span class="hint">Retroiluminación (0 = apagada)</span></label>
+    <div class="ctl"><input type="range" min="0" max="255" id="bl" data-k="bl"><span class="val" id="blV"></span></div></div>
+  <div class="row"><label>Página inicial<span class="hint">La que se muestra al arrancar</span></label>
+    <div class="ctl"><div class="seg" data-k="page0" id="page0"><button data-v="0">usage</button><button data-v="1">system</button></div></div></div>
+  <div class="row"><label>Rotar páginas<span class="hint">Cambia sola cada N segundos (0 = no)</span></label>
+    <div class="ctl"><input type="number" min="0" max="3600" id="rotate_s" data-k="rotate_s"><span class="val">s</span></div></div>
+  <div class="row"><label>Orientación<span class="hint">Gira la imagen 90°</span></label>
+    <div class="ctl"><div class="seg" data-k="rot" id="rot"><button data-v="0">0°</button><button data-v="1">90°</button><button data-v="2">180°</button><button data-v="3">270°</button></div></div></div>
+  <div class="row"><label>Invertir colores<span class="hint">Solo si los colores salen al revés</span></label>
+    <label class="sw"><input type="checkbox" id="invert" data-k="invert"><span></span></label></div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>06&nbsp;&nbsp;modo noche</span></div>
+  <h2>Modo noche</h2>
+  <p class="sub">Baja el brillo en un tramo horario (hora local).</p>
+  <div class="row"><label>Activado</label>
+    <label class="sw"><input type="checkbox" id="night_en" data-k="night_en"><span></span></label></div>
+  <div class="row"><label>Horario<span class="hint">Desde — hasta (horas)</span></label>
+    <div class="ctl"><input type="number" min="0" max="23" id="night_from" data-k="night_from"><span class="val">→</span><input type="number" min="0" max="23" id="night_to" data-k="night_to"></div></div>
+  <div class="row"><label>Brillo de noche</label>
+    <div class="ctl"><input type="range" min="0" max="255" id="night_bl" data-k="night_bl"><span class="val" id="night_blV"></span></div></div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>07&nbsp;&nbsp;datos</span></div>
+  <h2>Datos de NaN</h2>
+  <p class="sub">El dispositivo consulta <span class="mono">api.nan.builders/v1/usage</span> por su cuenta.</p>
+  <div class="row"><label>Intervalo de refresco<span class="hint">Minutos entre consultas</span></label>
+    <div class="ctl"><input type="number" min="1" max="120" id="refresh_min" data-k="refresh_min"><span class="val">min</span></div></div>
+  <div class="row"><label>Aviso naranja<span class="hint">% de créditos restantes</span></label>
+    <div class="ctl"><input type="number" min="0" max="100" id="warn_pct" data-k="warn_pct"><span class="val">%</span></div></div>
+  <div class="row"><label>Aviso rojo<span class="hint">% de créditos restantes</span></label>
+    <div class="ctl"><input type="number" min="0" max="100" id="bad_pct" data-k="bad_pct"><span class="val">%</span></div></div>
+  <div class="row"><label>API key<span class="hint" id="keyHint">—</span></label>
+    <div class="ctl"><input type="password" id="api_key" placeholder="sk-…" autocomplete="off" style="width:180px">
+      <button class="btn" onclick="saveKey()">Guardar</button></div></div>
+</section>
+
+<section>
+  <div class="eyebrow"><span>08&nbsp;&nbsp;sistema</span><span class="aside" id="fwTag"></span></div>
+  <h2>Sistema</h2>
+  <p class="sub" id="slotNote">&nbsp;</p>
+  <dl id="sys"></dl>
+  <div class="btns">
+    <button class="btn" onclick="confirm('¿Reiniciar el dispositivo?')&&act('restart','Reiniciando…')">Reiniciar</button>
+    <button class="btn danger" id="revertBtn" onclick="doRevert()">Volver a la versión anterior</button>
+  </div>
+</section>
+
+<footer><span>~/smalltv $ <i class="cursor"></i></span><span id="fwFoot">smalltv-pro</span></footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmtInt=n=>{const v=Math.round(n),a=Math.abs(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');return v<0?'-'+a:a};
+const fmtNum=n=>{for(const[d,s]of[[1e9,'G'],[1e6,'M'],[1e3,'k']])if(Math.abs(n)>=d){const v=n/d;return(v<100?v.toFixed(1):Math.round(v)).toString().replace('.',',')+' '+s}return String(Math.round(n))};
+const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+let st=null,editing=null,tt;
+
+function toast(msg,err){const t=$('toast');t.textContent=msg;t.className='toast on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='toast',2200)}
+
+async function api(path,opts){const r=await fetch(path,opts);if(!r.ok)throw new Error(await r.text()||r.status);return r.headers.get('content-type')?.includes('json')?r.json():r.text()}
+
+async function load(){
+  try{
+    st=await api('/api/status');
+    $('dot').className='dot ok';$('conn').textContent=st.ip+' · '+st.rssi+' dBm';
+    render();
+  }catch(e){$('dot').className='dot bad';$('conn').textContent='sin conexión'}
+}
+
+function render(){
+  const u=st.usage,s=st.settings;
+  if(u.ok){
+    const frac=u.allowance?u.remaining/u.allowance:0;
+    const col=u.frozen||frac*100<=s.bad_pct?'var(--bad)':frac*100<=s.warn_pct?'var(--warn)':'var(--violet)';
+    $('remaining').textContent=fmtInt(u.remaining);$('remaining').style.color=u.frozen?'var(--bad)':'';
+    $('allowance').textContent='/ '+fmtInt(u.allowance);
+    $('barFill').style.width=Math.max(0,Math.min(100,frac*100))+'%';$('barFill').style.background=col;
+    const pe=new Date(u.period_end*1000),now=Date.now()/1000,dl=Math.max(.01,(u.period_end-now)/86400);
+    $('renew').textContent='renueva '+pe.getDate()+' '+meses[pe.getMonth()];
+    $('perDay').textContent='~'+fmtInt(u.remaining/dl)+'/día durante '+Math.ceil(dl)+' días';
+    $('today').innerHTML=fmtInt(u.days[13].c)+'<small>cr</small>';$('todayTok').textContent=fmtNum(u.days[13].t)+'tok';
+    $('yday').innerHTML=fmtInt(u.days[12].c)+'<small>cr</small>';$('ydayTok').textContent=fmtNum(u.days[12].t)+'tok';
+    $('cache').innerHTML=u.cache_hit<0?'—':(u.cache_hit>=.9995?'100':(u.cache_hit*100).toFixed(1).replace('.',','))+'<small>%</small>';
+    const mx=Math.max(1,...u.days.map(d=>d.c));
+    $('spark').innerHTML=u.days.map((d,i)=>`<i class="${i==13?'today':''}" style="height:${Math.max(4,d.c/mx*100)}%${i==13?';background:'+col:''}" data-t="${d.d.slice(5)} · ${fmtInt(d.c)} cr"></i>`).join('');
+    const f=new Date(u.fetched_at*1000);$('fetched').textContent='act. '+f.toTimeString().slice(0,5);
+  }else{
+    $('remaining').textContent='—';$('perDay').textContent=u.err||'cargando…';
+  }
+  for(const el of document.querySelectorAll('[data-k]')){
+    const k=el.dataset.k;if(editing===k||!(k in s))continue;
+    if(el.classList.contains('seg'))el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+s[k]));
+    else if(el.type==='checkbox')el.checked=!!s[k];
+    else el.value=s[k];
+  }
+  $('blV').textContent=s.bl;$('night_blV').textContent=s.night_bl;
+  $('keyHint').textContent=s.key_src==='web'?'Configurada desde la web (…'+s.key_tail+')':'La compilada en el firmware (…'+s.key_tail+')';
+  $('fwTag').textContent=st.fw;
+  $('revertBtn').textContent=fbIsStock()?'Volver al original':'Volver a la versión anterior';
+  $('slotNote').textContent=fbIsStock()?'El firmware original de GeekMagic sigue en el otro slot.'
+    :'El otro slot guarda la versión anterior como respaldo. El original se reinstala con smalltv-deploy --stock.';$('fwFoot').textContent='smalltv-pro · '+st.fw;
+  const up=st.uptime_s,h=Math.floor(up/3600),m=Math.floor(up%3600/60);
+  const rows=[['firmware',st.fw],['slot',st.running+'  (respaldo '+st.fallback+': '+(fbIsStock()?'original':'versión anterior')+')'],['ip',st.ip],['wifi',st.rssi+' dBm'],
+    ['uptime',h+' h '+m+' min'],['heap',Math.round(st.heap/1024)+' KB'],['api',u.ok?'ok · HTTP '+u.http:(u.err||'—')],
+    ['táctil',st.touch_now+' / base '+st.touch_base],['último revert',st.last_revert||'—']];
+  $('sys').innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+}
+
+async function save(k,v){
+  try{
+    const r=await api('/api/settings',{method:'POST',body:new URLSearchParams({[k]:v})});
+    st.settings=r;render();toast('Guardado');
+  }catch(e){toast('Error: '+e.message,1)}
+}
+async function act(what,msg){
+  try{await api('/api/action?do='+what,{method:'POST'});toast(msg);setTimeout(load,what==='refresh'?4000:800)}catch(e){toast('Error: '+e.message,1)}
+}
+function fbIsStock(){return st&&String(st.fallback_ver).startsWith('v4.4.6')}
+function doRevert(){
+  const stock=fbIsStock();
+  const msg=stock?'¿Volver al firmware original de GeekMagic?\n\nPara volver a este, usa smalltv-deploy.'
+                 :'¿Arrancar la versión anterior (slot '+st.fallback+')?';
+  if(confirm(msg))act('revert',stock?'Volviendo al original…':'Arrancando la versión anterior…');
+}
+async function saveKey(){
+  const v=$('api_key').value.trim();if(!v)return toast('Escribe una key',1);
+  await save('api_key',v);$('api_key').value='';setTimeout(()=>act('refresh','Probando la key…'),300);
+}
+
+document.querySelectorAll('[data-k]').forEach(el=>{
+  const k=el.dataset.k;
+  if(el.classList.contains('seg'))el.addEventListener('click',e=>{const b=e.target.closest('button');if(b)save(k,b.dataset.v)});
+  else if(el.type==='checkbox')el.addEventListener('change',()=>save(k,el.checked?1:0));
+  else if(el.type==='range'){
+    let t;el.addEventListener('input',()=>{editing=k;$(k+'V').textContent=el.value;clearTimeout(t);t=setTimeout(()=>save(k,el.value),150)});
+    el.addEventListener('change',()=>{editing=null});
+  }else{
+    el.addEventListener('focus',()=>editing=k);
+    el.addEventListener('change',()=>{editing=null;save(k,el.value)});
+  }
+});
+load();setInterval(load,15000);
+</script>
+</body>
+</html>

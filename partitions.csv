@@ -1,0 +1,6 @@
+# Copia exacta de la tabla del firmware original (no se escribe por OTA; solo para el tamaño)
+nvs,      data, nvs,     0x9000,   20K,
+otadata,  data, ota,     0xe000,   8K,
+app0,     app,  ota_0,   0x10000,  2176K,
+app1,     app,  ota_1,   0x230000, 2176K,
+spiffs,   data, spiffs,  0x450000, 3776K,
