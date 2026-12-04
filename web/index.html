@@ -243,13 +243,18 @@ function render(){
   $('blV').textContent=s.bl;$('night_blV').textContent=s.night_bl;
   $('keyHint').textContent=s.key_src==='web'?'Configurada desde la web (…'+s.key_tail+')':'La compilada en el firmware (…'+s.key_tail+')';
   $('fwTag').textContent=st.fw;
+  const pro=(st.model||'smalltv-pro')==='smalltv-pro';
+  $('revertBtn').style.display=pro?'':'none';
   $('revertBtn').textContent=fbIsStock()?'Volver al original':'Volver a la versión anterior';
-  $('slotNote').textContent=fbIsStock()?'El firmware original de GeekMagic sigue en el otro slot.'
-    :'El otro slot guarda la versión anterior como respaldo. El original se reinstala con smalltv-deploy --stock.';$('fwFoot').textContent='smalltv-pro · '+st.fw;
+  $('slotNote').textContent=!pro?'SmallTV (ESP8266): si algo va mal, se recupera por el cable USB-C.'
+    :fbIsStock()?'El firmware original de GeekMagic sigue en el otro slot.'
+    :'El otro slot guarda la versión anterior como respaldo. El original se reinstala con smalltv-deploy --stock.';
+  $('fwFoot').textContent=(st.model||'smalltv-pro')+' · '+st.fw;
   const up=st.uptime_s,h=Math.floor(up/3600),m=Math.floor(up%3600/60);
-  const rows=[['firmware',st.fw],['slot',st.running+'  (respaldo '+st.fallback+': '+(fbIsStock()?'original':'versión anterior')+')'],['ip',st.ip],['wifi',st.rssi+' dBm'],
-    ['uptime',h+' h '+m+' min'],['heap',Math.round(st.heap/1024)+' KB'],['api',u.ok?'ok · HTTP '+u.http:(u.err||'—')],
-    ['táctil',st.touch_now+' / base '+st.touch_base],['último revert',st.last_revert||'—']];
+  const rows=[['firmware',st.fw],['modelo',st.model||'smalltv-pro']];
+  if(pro)rows.push(['slot',st.running+'  (respaldo '+st.fallback+': '+(fbIsStock()?'original':'versión anterior')+')']);
+  rows.push(['ip',st.ip],['wifi',st.rssi+' dBm'],['uptime',h+' h '+m+' min'],['heap',Math.round(st.heap/1024)+' KB'],['api',u.ok?'ok · HTTP '+u.http:(u.err||'—')]);
+  if(pro)rows.push(['táctil',st.touch_now+' / base '+st.touch_base],['último revert',st.last_revert||'—']);
   $('sys').innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
 }
 

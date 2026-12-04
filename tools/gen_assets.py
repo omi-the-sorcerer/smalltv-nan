@@ -98,7 +98,7 @@ def main():
     out.append(f"static const uint16_t WORDMARK[{len(px)}] PROGMEM = {{\n  " + ",\n  ".join(rows) + "\n};\n")
     web = web_index()
     out.append(c_bytes("WEB_INDEX_GZ", web))
-    open(os.path.join(ROOT, "src", "assets.h"), "w").write("\n".join(out))
+    open(os.path.join(ROOT, "common", "assets.h"), "w").write("\n".join(out))
     print(f"WEB_INDEX_GZ: {len(web)} bytes")
     for k, v in fonts.items():
         print(f"{k}: {len(v)} bytes")

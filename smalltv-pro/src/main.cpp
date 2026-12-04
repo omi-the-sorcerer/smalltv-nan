@@ -493,6 +493,7 @@ static void settingsJson(JsonObject o) {
 static void handleApiStatus() {
   JsonDocument d;
   d["fw"] = FW_VERSION;
+  d["model"] = SMALLTV_MODEL;
   d["ip"] = WiFi.localIP().toString();
   d["rssi"] = WiFi.RSSI();
   d["uptime_s"] = millis() / 1000;

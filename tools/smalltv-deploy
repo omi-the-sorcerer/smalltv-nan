@@ -28,7 +28,7 @@ check_bin() {
 if [ "${1:-}" = "--stock" ]; then
   BIN="$STOCK_BIN"; WANT="stock"
 else
-  BIN="${1:-$HOME/proyectos/smalltv-fw/.pio/build/smalltv/firmware.bin}"
+  BIN="${1:-$(dirname "$0")/../smalltv-pro/.pio/build/smalltv/firmware.bin}"
   WANT=$(strings -n 6 "$BIN" | grep -m1 -oE '^(nan|safe)-[0-9]+\.[0-9]+$' || true)
 fi
 check_bin "$BIN"

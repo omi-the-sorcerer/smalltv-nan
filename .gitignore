@@ -1,5 +1,8 @@
-src/secrets.h
+# Claves (WiFi y API de NaN): nunca a git
+common/secrets.h
+**/secrets.h
 .pio/
+**/.pio/
 __pycache__/
 *.pyc
 *.bin

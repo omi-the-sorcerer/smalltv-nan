@@ -1,57 +1,81 @@
-# smalltv-fw · Panel de consumos de NaN para la GeekMagic SmallTV-PRO
+# smalltv-nan · Panel de consumos de NaN para las pantallitas GeekMagic SmallTV
 
-Firmware propio para la **GeekMagic SmallTV-PRO** (ESP32-WROOM-32, pantalla 240×240) que convierte la pantallita
-en un **panel de consumos de [nan.builders](https://nan.builders)**: créditos y tokens de los últimos días,
-aprovechamiento de la caché y estado del sistema, consultando la API de NaN por HTTPS.
+Firmwares propios que convierten las pantallitas **GeekMagic SmallTV** en un **panel de consumos de
+[nan.builders](https://nan.builders)**: créditos que quedan, aprovechamiento de la caché, gasto de hoy y de ayer
+y las barras de los últimos 14 días, consultando la API de NaN por HTTPS cada pocos minutos.
 
-Sustituye al firmware de GeekMagic **sin perder la posibilidad de volver a él**: usa las dos ranuras OTA
-(A/B) y tiene vuelta atrás automática.
+Hay dos versiones, una por modelo, que comparten diseño, web de ajustes y API local:
 
-## Qué hace
+| Carpeta | Modelo | Chip | Particularidades |
+|---|---|---|---|
+| [`smalltv-pro/`](smalltv-pro) | SmallTV-**PRO** | ESP32-WROOM-32, 8 MB | táctil (toque = página, largo = refrescar), **OTA A/B con vuelta atrás automática** |
+| [`smalltv/`](smalltv) | SmallTV (normal) y clones «Smart Weather Clock» | ESP8266EX, 4 MB | sin táctil (las páginas pasan solas), se recupera siempre por el **cable USB-C** (CH340) |
 
-- **Panel NaN** dibujado por el propio ESP32 (LovyanGFX, por franjas de 240×80 porque no hay RAM contigua para
-  la pantalla entera). Consulta la API cada 5 minutos.
-  - Toque en la pantalla: cambia de página (uso / sistema). Pulsación larga: refresca.
-- **Web de ajustes** en `http://<ip-de-la-smalltv>/`: brillo, modo noche, rotación, umbrales, intervalo y clave
-  de API (la de la web tiene prioridad sobre la compilada).
-- **API local**: `/api/status`, `/api/settings` (POST), `/api/action?do=refresh|page|restart|revert`,
-  `/cfg?invert=&rot=&bl=` para ajustar la pantalla sin reflashear.
-- **OTA A/B segura**: `/update` escribe en la otra ranura; la actual queda de respaldo. Se niega a pisar el
-  firmware original de GeekMagic salvo con `?force=1`.
-- **Vuelta atrás automática**: 3 arranques sin llegar a estable (WiFi + 60 s), o sin WiFi a los 90 s, vuelve a la
-  versión anterior. Desenchufar 3 veces seguidas rápido hace lo mismo (botón del pánico). `/revert` lo fuerza.
+```
+smalltv-nan/
+├── common/        compartido: assets.h (fuentes, logo, web), root_ca.h, secrets.h.example
+├── web/           web de ajustes (la misma para los dos; se adapta al modelo)
+├── tools/         gen_assets.py (genera common/assets.h) y smalltv-deploy (PRO)
+├── docker/        entorno de compilación (PlatformIO)
+├── smalltv-pro/   firmware ESP32
+└── smalltv/       firmware ESP8266
+```
+
+## Qué hacen los dos
+
+- **Panel NaN** con dos páginas: *usage* (créditos, caché de 15 días, hoy/ayer, 14 días) y *system* (versión, IP,
+  WiFi, memoria, estado de la API).
+- **Web de ajustes** en `http://<ip>/`: brillo, modo noche, rotación, umbrales de aviso, cada cuánto se refresca,
+  paso automático de página y la clave de API (la de la web tiene prioridad sobre la compilada).
+- **API local**: `GET /api/status`, `POST /api/settings`, `POST /api/action?do=refresh|page|restart`.
+- TLS validando el certificado raíz real (`common/root_ca.h`), con la hora por NTP.
+
+Solo la PRO: táctil, `/revert`, OTA A/B que se niega a pisar el firmware original de GeekMagic salvo con
+`?force=1`, y vuelta atrás automática (3 arranques fallidos, o sin WiFi a los 90 s, o desenchufar 3 veces rápido).
 
 ## Compilar
 
-Se compila con PlatformIO dentro de Docker (espressif32@6.9.0, IDF 4.4.7, la misma base que el original):
-
 ```sh
-cp src/secrets.h.example src/secrets.h      # y rellena WIFI_SSID, WIFI_PASS y NAN_API_KEY
+cp common/secrets.h.example common/secrets.h     # rellena WIFI_SSID, WIFI_PASS y NAN_API_KEY (no va a git)
 docker build -t smalltv-pio docker/
-docker run --rm -v "$PWD":/proj smalltv-pio pio run
+docker run --rm -v "$PWD":/proj -w /proj/smalltv-pro smalltv-pio pio run   # PRO   → smalltv-pro/.pio/build/smalltv/firmware.bin
+docker run --rm -v "$PWD":/proj -w /proj/smalltv     smalltv-pio pio run   # normal → smalltv/.pio/build/smalltv/firmware.bin
 ```
 
-`src/secrets.h` no se sube a git (está en `.gitignore`), ni tampoco los `.bin`.
-
-Las fuentes VLW, el logotipo y la web embebida (gzip) se generan con `tools/gen_assets.py`.
+Si cambias `web/index.html` o las fuentes, regenera `common/assets.h` con `python3 tools/gen_assets.py`
+(necesita Pillow, `rsvg-convert` y las fuentes indicadas al principio del script).
 
 ## Instalar
 
-La primera vez, desde el firmware original de GeekMagic, por su propia página de actualización OTA.
-Después, con el script de despliegue:
+**SmallTV-PRO**: la primera vez, desde la página de actualización del firmware original. Después:
 
 ```sh
 SMALLTV_HOST=192.168.x.y tools/smalltv-deploy            # sube el último build a la otra ranura
 SMALLTV_HOST=192.168.x.y tools/smalltv-deploy --stock    # reinstala el original (si tienes su .bin)
 ```
 
-## Hardware (SmallTV-PRO)
+**SmallTV normal**: la primera vez por el cable USB-C (el original no trae OTA). **Haz antes una copia completa**:
 
-- ESP32-WROOM-32, flash de 8 MB. Particiones en `partitions.csv` (app0/app1 de 2176 KB y SPIFFS).
-- Pantalla SPI: CLK 18, MOSI 23, sin CS (SPI modo 3), DC 2, RST 4, retroiluminación en 25 (invertida).
-  Táctil en GPIO32.
-- Rescate por serie: pads bajo la pantalla (1 GND, 2 TX, 3 RX, 5 GPIO0) con un USB-TTL de 3,3 V. El USB-C solo
-  alimenta.
+```sh
+esptool --port /dev/ttyUSB0 --baud 230400 read-flash 0 0x400000 smalltv-original.bin   # copia
+esptool --port /dev/ttyUSB0 --baud 230400 write-flash 0 smalltv/.pio/build/smalltv/firmware.bin
+```
+
+A 460800 baudios el CH340 pierde datos: usa 230400. Después, por WiFi:
+
+```sh
+curl -F firmware=@smalltv/.pio/build/smalltv/firmware.bin http://192.168.x.y/update
+```
+
+Para volver al original: `esptool … write-flash 0 smalltv-original.bin`.
+
+## Hardware
+
+**PRO** (ESP32): pantalla SPI CLK 18, MOSI 23, sin CS (modo 3), DC 2, RST 4; retroiluminación en 25 (invertida);
+táctil en GPIO32. Rescate por serie: pads bajo la pantalla (1 GND, 2 TX, 3 RX, 5 GPIO0) con USB-TTL de 3,3 V.
+
+**Normal** (ESP8266): pantalla ST7789 240×240, MOSI 13, SCLK 14, sin CS, DC 0, RST 2; retroiluminación en 5
+(invertida). Con LovyanGFX la pantalla se queda negra en el ESP8266: se usa TFT_eSPI.
 
 > Úsalo bajo tu responsabilidad: cambiar el firmware de un dispositivo siempre tiene algún riesgo.
-> Antes de nada, guarda una copia del firmware original.
+> La versión ESP8266 está compilada y comparte el código de la PRO, pero todavía no se ha probado en hardware.
