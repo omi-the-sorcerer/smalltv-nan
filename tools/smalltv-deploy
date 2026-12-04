@@ -9,7 +9,7 @@
 # a él. Si el otro slot aún tiene el original, se sobrescribe (force=1).
 # Si corre el original, se sube por la OTA del original (lento al reiniciar).
 set -euo pipefail
-HOST="${SMALLTV_HOST:-10.10.11.227}"
+HOST="${SMALLTV_HOST:?Pon la IP de tu SmallTV: SMALLTV_HOST=192.168.x.y smalltv-deploy}"
 RESCATE="$HOME/.local/share/smalltv-rescate"
 STOCK_BIN="$RESCATE/FW_SmallTV-PRO_V3.4.88EN.bin"
 
